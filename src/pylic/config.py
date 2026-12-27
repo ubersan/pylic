@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,10 @@ class Config:
 def read_config(filename: str = "pyproject.toml") -> Config:
     project_config = _read_pyproject_file(filename)
     pylic_config = project_config.get("tool", {}).get("pylic", {})
+
+    unknown_keys = pylic_config.keys() - {option.name for option in fields(Config)}
+    if unknown_keys:
+        raise ValueError(f"Unknown keys in [tool.pylic]: {', '.join(sorted(unknown_keys))}")
 
     safe_licenses: list[str] = pylic_config.get("safe_licenses", [])
     if "unknown" in [safe_license.lower() for safe_license in safe_licenses]:

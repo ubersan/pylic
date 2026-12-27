@@ -23,6 +23,9 @@ pip install pylic
 - `safe_licenses`: All licenses you consider safe for usage. The string comparison is case-insensitive.
 - `unsafe_packages`: List packages that have no license or use licenses not considered safe.
 
+The `check` command reports unknown keys in `[tool.pylic]` as errors so that
+misspelled settings do not go unnoticed. Other tools' settings are unaffected.
+
 ```toml
 [tool.pylic]
 safe_licenses = [
@@ -75,9 +78,7 @@ pylic check
 The output will be similar to
 
 ```sh
-Found unsafe packages:
-  pkg_resources (0.0.0)
-Found unsafe licenses:
+Found installed packages with unsafe licenses:
   pip (18.1): MIT License
   zipp (3.4.1): MIT License
   toml (0.10.2): MIT License
@@ -85,6 +86,8 @@ Found unsafe licenses:
   setuptools (40.8.0): MIT License
   typing-extensions (3.7.4.3): Python Software Foundation License
   importlib-metadata (3.9.0): Apache Software License
+Found packages with unknown license, mark them as unsafe:
+  pkg_resources (0.0.0)
 ```
 
 The return code of `pylic` is in this case non-zero due to unsafe licenses. This allows usage of pylic in CI.
@@ -99,7 +102,7 @@ As these licenses and packages are all ok we can configure `pylic` accordingly
 cat <<EOT >> pyproject.toml
 [tool.pylic]
 safe_licenses = ["Apache Software License", "MIT License", "Python Software Foundation License"]
-unlicensed_packages = ["pkg_resources"]
+unsafe_packages = ["pkg_resources"]
 EOT
 ```
 
