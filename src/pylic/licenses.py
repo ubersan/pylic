@@ -19,17 +19,10 @@ def read_all_installed_packages_metadata() -> list[Package]:
     for distribution in distributions():
         licenses = _read_license_expression_from_metadata(distribution)
 
-        if len(licenses) == 1:
-            license_string = licenses[0]
-
-            if license_string == "unknown":
-                license_string = _read_license_from_classifier(distribution)
-            if license_string == "unknown":
-                license_string = _read_license_from_metadata(distribution)
-            if license_string == "OSI Approved":
-                license_string = _read_license_from_metadata(distribution, fallback="OSI Approved")
-
-            licenses = [license_string]
+        if licenses == ["unknown"]:
+            licenses = _read_licenses_from_classifiers(distribution)
+        if licenses in (["unknown"], ["OSI Approved"]):
+            licenses = [_read_license_from_metadata(distribution, fallback=licenses[0])]
 
         installed_packages.append(
             Package(
@@ -42,15 +35,19 @@ def read_all_installed_packages_metadata() -> list[Package]:
     return installed_packages
 
 
-def _read_license_from_classifier(distribution: Distribution) -> str:
+def _read_licenses_from_classifiers(distribution: Distribution) -> list[str]:
+    licenses: list[str] = []
     # PackageMetadata's protocol omits the mapping methods available at runtime.
     for key, content in distribution.metadata.items():  # ty: ignore[unresolved-attribute]
-        if key == "Classifier":
+        if key.lower() == "classifier":
             parts = [part.strip() for part in content.split("::")]
-            if parts[0] == "License":
-                return parts[-1]
+            if parts[0] == "License" and parts[-1] not in licenses:
+                licenses.append(parts[-1])
 
-    return "unknown"
+    # The generic OSI category can accompany more specific classifiers.
+    if len(licenses) > 1 and "OSI Approved" in licenses:
+        licenses.remove("OSI Approved")
+    return licenses or ["unknown"]
 
 
 def _read_license_from_metadata(distribution: Distribution, fallback: str = "unknown") -> str:
