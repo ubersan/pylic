@@ -39,7 +39,7 @@ def _read_licenses_from_classifiers(distribution: Distribution) -> list[str]:
     licenses: list[str] = []
     # PackageMetadata's protocol omits the mapping methods available at runtime.
     for key, content in distribution.metadata.items():  # ty: ignore[unresolved-attribute]
-        if key == "Classifier":
+        if key.lower() == "classifier":
             parts = [part.strip() for part in content.split("::")]
             if parts[0] == "License" and parts[-1] not in licenses:
                 licenses.append(parts[-1])

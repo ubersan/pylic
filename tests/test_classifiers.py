@@ -10,19 +10,20 @@ from pylic.config import Config
 from pylic.main import app
 
 
+@pytest.mark.parametrize("second_header", ["Classifier", "classifier"])
 @pytest.mark.parametrize(
     ("safe_licenses", "expected_exit"),
     [(["MIT License"], 1), (["MIT License", "BSD License"], 0)],
 )
 def test_check_requires_all_license_classifiers(
-    mocker: MockerFixture, safe_licenses: list[str], expected_exit: int
+    mocker: MockerFixture, safe_licenses: list[str], expected_exit: int, second_header: str
 ) -> None:
     metadata = Message()
     metadata["Name"] = "example"
     metadata["Version"] = "1.0"
     metadata["Classifier"] = "License :: OSI Approved :: MIT License"
     metadata["Classifier"] = "Programming Language :: Python"
-    metadata["Classifier"] = "License :: OSI Approved :: BSD License"
+    metadata[second_header] = "License :: OSI Approved :: BSD License"
     mocker.patch("pylic.licenses.distributions", return_value=[MagicMock(Distribution, metadata=metadata)])
     mocker.patch("pylic.main.read_config", return_value=Config(safe_licenses=safe_licenses))
 
