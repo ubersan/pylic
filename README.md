@@ -115,7 +115,19 @@ Also the return code now signals that all is good
 echo $? # prints 0
 ```
 
-Use `pylic list` to list all installed packages and their corresponding licenses.
+Use `pylic list` to list all installed packages and their licenses in package name order.
+Use `pylic list --by-license` to group packages by license. Both license headings and
+package names are sorted case-insensitively. A package with multiple licenses appears
+under each one. Packages without license information appear under `unknown`.
+
+```text
+Apache-2.0:
+  example (1.0)
+
+MIT:
+  example (1.0)
+  other (2.0)
+```
 
 ## Advanced Usage
 

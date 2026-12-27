@@ -236,6 +236,33 @@ def test_successful_list_prints_all_licenses_ok_with_spdx_license_expression(moc
     assert "pylic (1.2.3): 0BSD,Apache-2.0,MIT" in result.stdout
 
 
+@pytest.mark.parametrize("reverse", [False, True])
+def test_list_by_license_groups_packages_in_name_order(mocker: MockerFixture, reverse: bool) -> None:
+    distributions: list[Distribution] = [
+        MagicMock(Distribution, metadata={"Name": "Zulu", "Version": "1", "License": "mit"}),
+        MagicMock(Distribution, metadata={"Name": "alpha", "Version": "2", "License-Expression": "MIT OR Apache-2.0"}),
+        MagicMock(Distribution, metadata={"Name": "beta", "Version": "3"}),
+        MagicMock(Distribution, metadata={"Name": "pkg", "Version": "4", "License": "bsd"}),
+        MagicMock(Distribution, metadata={"Name": "other", "Version": "5", "License": "UNKNOWN"}),
+    ]
+    given_distributions(mocker, distributions[::-1] if reverse else distributions)
+
+    grouped = runner.invoke(app, ["list", "--by-license"])
+    assert grouped.exit_code == 0
+    assert grouped.stdout == (
+        "Apache-2.0:\n  alpha (2)\n\n"
+        "bsd:\n  pkg (4)\n\n"
+        "MIT:\n  alpha (2)\n  Zulu (1)\n\n"
+        "unknown:\n  beta (3)\n  other (5)\n"
+    )
+
+    default = runner.invoke(app, "list")
+    assert default.exit_code == 0
+    assert default.stdout == (
+        "alpha (2): Apache-2.0,MIT\nbeta (3): unknown\nother (5): UNKNOWN\npkg (4): bsd\nZulu (1): mit\n"
+    )
+
+
 def test_version_command_prints_version() -> None:
     result = runner.invoke(app, "version")
     assert result.exit_code == 0

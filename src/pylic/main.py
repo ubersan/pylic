@@ -1,3 +1,5 @@
+from typing import Annotated
+
 import typer
 
 from pylic.__version__ import version as __version
@@ -67,8 +69,28 @@ def check(
 
 
 @app.command(help="Lists all installed packages and their corresponding license.")
-def list() -> None:
+def list(
+    by_license: Annotated[bool, typer.Option("--by-license", help="Group packages by license.")] = False,
+) -> None:
     installed_licenses = read_all_installed_packages_metadata()
+    if by_license:
+        labels: dict[str, str] = {}
+        groups: dict[str, set[tuple[str, str]]] = {}
+        for installed in installed_licenses:
+            for name in installed.licenses:
+                key = name.casefold()
+                # Pick a consistent spelling regardless of distribution order.
+                labels[key] = "unknown" if key == "unknown" else min(name, labels.get(key, name))
+                groups.setdefault(key, set()).add((installed.name, installed.version))
+
+        for index, key in enumerate(sorted(groups)):
+            if index:
+                print()
+            print(f"{labels[key]}:")
+            for package_name, package_version in sorted(groups[key], key=lambda item: (item[0].casefold(), item)):
+                print(f"  {package_name} ({package_version})")
+        return
+
     unsorted = {
         installed.name: {"version": installed.version, "license": ",".join(installed.licenses)}
         for installed in installed_licenses
