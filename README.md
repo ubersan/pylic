@@ -23,6 +23,9 @@ pip install pylic
 - `safe_licenses`: All licenses you consider safe for usage. The string comparison is case-insensitive.
 - `unsafe_packages`: List packages that have no license or use licenses not considered safe.
 
+The `check` command reports unknown keys in `[tool.pylic]` as errors so that
+misspelled settings do not go unnoticed. Other tools' settings are unaffected.
+
 ```toml
 [tool.pylic]
 safe_licenses = [
