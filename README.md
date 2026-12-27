@@ -44,6 +44,11 @@ unsafe_packages = [
 - `check`: Checks all installed licenses.
 - `list`: Lists all installed packages and their corresponding license.
 
+Put `--verbose` or `-v` before any command to see the pylic version and Python
+interpreter on stderr. For example, `pylic -v check` also reports how many
+distributions it found and how many safe licenses and unsafe packages you
+configured. `check --quiet` suppresses these diagnostics.
+
 ## Usage Example
 
 Create a venv to start with a clean ground and activate it

@@ -1,3 +1,5 @@
+from typing import Annotated
+
 import typer
 
 from pylic.__version__ import version as __version
@@ -8,8 +10,26 @@ from pylic.licenses import read_all_installed_packages_metadata
 app = typer.Typer(name="pylic")
 
 
+def _show_runtime() -> None:
+    import sys
+
+    typer.echo(f"pylic {__version} on Python {sys.version.split()[0]} ({sys.executable})", err=True)
+
+
+@app.callback()
+def options(
+    ctx: typer.Context,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Show diagnostics on stderr.")] = False,
+) -> None:
+    ctx.obj = verbose
+    # Defer check diagnostics until its --quiet option has been parsed.
+    if verbose and ctx.invoked_subcommand != "check":
+        _show_runtime()
+
+
 @app.command(help="Checks all installed licenses against the configuaration provided in [tool.pylic].")
 def check(
+    ctx: typer.Context,
     quiet: bool = typer.Option(False, "--quiet", help="Only show warnings and errors."),
     allow_extra_unsafe_packages: bool = typer.Option(
         False, "--allow-extra-unsafe-packages", help="Allow to list extra unsafe packages."
@@ -22,6 +42,12 @@ def check(
     installed_licenses = read_all_installed_packages_metadata()
     checker = LicenseChecker(config, installed_licenses)
     error = False
+
+    if ctx.obj and not quiet:
+        _show_runtime()
+        typer.echo(f"Installed distributions: {len(installed_licenses)}", err=True)
+        typer.echo(f"Safe licenses: {len(config.safe_licenses)}", err=True)
+        typer.echo(f"Unsafe packages: {len(config.unsafe_packages)}", err=True)
 
     unnecessary_safe_licenses = checker.get_unnecessary_safe_licenses()
     if len(unnecessary_safe_licenses) > 0:

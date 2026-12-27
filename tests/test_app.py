@@ -92,6 +92,38 @@ def test_quiet_flag(mocker: MockerFixture) -> None:
     assert "✨ All licenses ok ✨" not in result.stdout
 
 
+@pytest.mark.parametrize("flag", ["-v", "--verbose"])
+@pytest.mark.parametrize("command", ["check", "list", "version"])
+def test_verbose_preserves_command_output(mocker: MockerFixture, flag: str, command: str) -> None:
+    given_distributions(mocker, [MagicMock(Distribution, metadata={"License": "MIT", "Name": "demo", "Version": "1"})])
+    given_config(mocker, Config(safe_licenses=["MIT"]))
+
+    verbose = runner.invoke(app, [flag, command])
+    normal = runner.invoke(app, [command])
+
+    assert verbose.exit_code == normal.exit_code == 0
+    assert verbose.stdout == normal.stdout
+    assert normal.stderr == ""
+    assert f"pylic {version}" in verbose.stderr
+    assert "Python " in verbose.stderr
+    if command == "check":
+        assert "Installed distributions: 1" in verbose.stderr
+
+
+def test_verbose_check_respects_quiet_and_preserves_errors(mocker: MockerFixture) -> None:
+    given_distributions(mocker, [MagicMock(Distribution, metadata={"License": "MIT", "Name": "demo", "Version": "1"})])
+    given_config(mocker, Config())
+
+    verbose = runner.invoke(app, ["-v", "check"])
+    quiet = runner.invoke(app, ["-v", "check", "--quiet"])
+
+    assert verbose.exit_code == quiet.exit_code == 1
+    assert "demo (1): MIT" in verbose.stdout
+    assert quiet.stdout == verbose.stdout
+    assert "Safe licenses: 0" in verbose.stderr
+    assert quiet.stderr == ""
+
+
 def test_unnecessary_safe_license_is_correctly_detected(mocker: MockerFixture) -> None:
     given_distributions(
         mocker, [MagicMock(Distribution, metadata={"License": "MIT License", "Name": "pylic", "Version": "1.2.3"})]
