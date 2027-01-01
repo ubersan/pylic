@@ -18,7 +18,12 @@ def check(
         False, "--allow-extra-safe-licenses", help="Allow extra safe licenses."
     ),
 ) -> None:
-    config = read_config()
+    try:
+        config = read_config()
+    except FileNotFoundError:
+        typer.echo("Error: Please create a pyproject.toml file or run pylic in the directory containing it.", err=True)
+        raise typer.Exit(code=1) from None
+
     installed_licenses = read_all_installed_packages_metadata()
     checker = LicenseChecker(config, installed_licenses)
     error = False

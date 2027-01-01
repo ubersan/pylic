@@ -1,4 +1,5 @@
 from importlib.metadata import Distribution
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -27,6 +28,13 @@ def test_help_option_prints_help_message() -> None:
     assert "Usage:" in result.stdout
     assert "pylic [OPTIONS] COMMAND [ARGS]..." in result.stdout
     assert "Commands" in result.stdout
+
+
+def test_check_without_pyproject_prints_guidance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, "check")
+    assert result.exit_code == 1
+    assert "Please create a pyproject.toml file" in result.stderr
 
 
 def test_successful_check_prints_all_licenses_ok_with_classifier(mocker: MockerFixture) -> None:
